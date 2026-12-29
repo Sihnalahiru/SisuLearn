@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
+  HardDrive,
   Lock,
   LogOut,
   MessageSquare,
@@ -8,18 +9,32 @@ import {
   RotateCcw,
   ShieldCheck,
   Sun,
+  Trash2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { isAdminEmail } from '../lib/firebase';
 import { hashParentPin } from '../lib/security';
+import type {
+  BadgeItem,
+  MistakeItem,
+  SubjectSyllabusProgress,
+  UserProgressState,
+} from '../types';
+import { BadgesModal } from './BadgesModal';
+import { ParentReportCard } from './ParentReportCard';
+import { ProgressAnalytics } from './ProgressAnalytics';
 import { PWAInstallButton } from './PWAInstallButton';
-import type { UserProgressState } from '../types';
+import { SmartPredictor } from './SmartPredictor';
 
 interface ParentSettingsViewProps {
   profile: UserProgressState;
+  subjectProgress: Record<string, SubjectSyllabusProgress>;
+  mistakes: MistakeItem[];
+  badges: BadgeItem[];
   userEmail: string | null | undefined;
   isOnline: boolean;
+  onStartFocusPractice?: (subjectId: string) => void;
   onToggleTheme: () => void;
   onToggleMute: () => void;
   onRequestParentAction: (
@@ -33,6 +48,7 @@ interface ParentSettingsViewProps {
     reportEnabled?: boolean;
     parentPinHash?: string;
   }) => void;
+  onClearOfflineCache: () => void;
   onResetProgress: () => void;
   onLogout: () => void;
   onToast: (text: string, tone?: 'success' | 'info' | 'warning') => void;
@@ -40,12 +56,17 @@ interface ParentSettingsViewProps {
 
 export function ParentSettingsView({
   profile,
+  subjectProgress,
+  mistakes,
+  badges,
   userEmail,
   isOnline,
+  onStartFocusPractice,
   onToggleTheme,
   onToggleMute,
   onRequestParentAction,
   onUpdateParentSettings,
+  onClearOfflineCache,
   onResetProgress,
   onLogout,
   onToast,
@@ -55,8 +76,11 @@ export function ParentSettingsView({
   const [reportEnabled, setReportEnabled] = useState(profile.reportEnabled);
   const [newPin, setNewPin] = useState('');
   const [showPreview, setShowPreview] = useState(false);
+  const [showBadges, setShowBadges] = useState(false);
 
   const isAdmin = isAdminEmail(userEmail);
+  const offlineBookCount = Object.values(profile.offlineBooks).filter(Boolean).length;
+  const unlockedBadgesCount = badges.filter((b) => b.unlocked).length;
 
   const weeklyMinutes = [
     { label: 'Mon', min: 35 },
@@ -103,6 +127,19 @@ export function ParentSettingsView({
     );
   };
 
+  const handleClearStorage = async () => {
+    if (typeof window !== 'undefined' && 'caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => k.includes('pdf') || k.includes('audio'))
+          .map((k) => caches.delete(k))
+      );
+    }
+    onClearOfflineCache();
+    onToast('Offline PDF & audio cache cleared', 'info');
+  };
+
   const sampleMessage = [
     '📘 *SisuLearn 10 — දෛනික ප්‍රගති වාර්තාව*',
     `📅 දිනය: ${new Date().toISOString().slice(0, 10)}`,
@@ -138,7 +175,30 @@ export function ParentSettingsView({
         </div>
       )}
 
-      {/* Progress Analytics */}
+      {/* O/L Readiness Score Analytics + Badges Launcher */}
+      <ProgressAnalytics
+        profile={profile}
+        subjectProgress={subjectProgress}
+        unlockedBadgesCount={unlockedBadgesCount}
+        totalBadgesCount={badges.length}
+        onOpenBadges={() => setShowBadges(true)}
+      />
+
+      {/* Smart Exam Predictor & Weak-Topic Weekly Plan */}
+      <SmartPredictor
+        subjectProgress={subjectProgress}
+        mistakes={mistakes}
+        onStartFocusPractice={onStartFocusPractice}
+      />
+
+      {/* Parent Weekly Report Card (PDF Print / WhatsApp Share) */}
+      <ParentReportCard
+        profile={profile}
+        subjectProgress={subjectProgress}
+        mistakes={mistakes}
+      />
+
+      {/* Weekly Minutes & Preferences */}
       <div className="grid lg:grid-cols-12 gap-6">
         <section className="lg:col-span-7 rounded-3xl glass-panel p-6">
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
@@ -176,16 +236,16 @@ export function ParentSettingsView({
           </div>
         </section>
 
-        {/* Preferences & App Install */}
-        <section className="lg:col-span-5 rounded-3xl glass-panel p-6 space-y-4">
+        {/* Preferences, Offline Storage Manager & Install */}
+        <section className="lg:col-span-5 rounded-3xl glass-panel p-6 space-y-3.5">
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-            Display & App Preferences
+            Display & Storage
           </h2>
 
           <button
             type="button"
             onClick={onToggleTheme}
-            className="w-full flex items-center justify-between rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 px-4 py-3 text-sm font-medium text-slate-900 dark:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 px-4 py-3 text-sm font-medium text-slate-900 dark:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
           >
             <span className="flex items-center gap-2.5">
               {profile.theme === 'dark' ? (
@@ -203,7 +263,7 @@ export function ParentSettingsView({
           <button
             type="button"
             onClick={onToggleMute}
-            className="w-full flex items-center justify-between rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 px-4 py-3 text-sm font-medium text-slate-900 dark:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 px-4 py-3 text-sm font-medium text-slate-900 dark:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
           >
             <span className="flex items-center gap-2.5">
               {profile.soundMuted ? (
@@ -218,16 +278,40 @@ export function ParentSettingsView({
             </span>
           </button>
 
-          <div className="pt-2">
-            <PWAInstallButton
-              compact
-              onInstalledToast={() => onToast('SisuLearn 10 installed!', 'success')}
-            />
+          <div className="rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 p-4 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <HardDrive className="h-3.5 w-3.5 text-sky-500" />
+                Offline Storage Manager
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                {offlineBookCount} saved books · PDF & MP3 cache
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                onRequestParentAction(
+                  'Clear Offline Cache',
+                  'Enter Parent PIN to clear downloaded PDF textbooks and cached audio lessons.',
+                  handleClearStorage
+                )
+              }
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-600 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/40 shrink-0 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Clear</span>
+            </button>
           </div>
+
+          <PWAInstallButton
+            compact
+            onInstalledToast={() => onToast('SisuLearn 10 installed!', 'success')}
+          />
         </section>
       </div>
 
-      {/* Daily WhatsApp Report Config (PIN-protected save) */}
+      {/* Daily WhatsApp Report Config */}
       <section className="rounded-3xl glass-panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -237,7 +321,7 @@ export function ParentSettingsView({
                 Automated Daily WhatsApp Report
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Powered by `scripts/daily_whatsapp_report.js` (CallMeBot Free API or Meta Cloud API)
+                Target: +94712500564 via `scripts/daily_whatsapp_report.js`
               </p>
             </div>
           </div>
@@ -288,7 +372,7 @@ export function ParentSettingsView({
             </label>
             <button
               type="submit"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2.5 text-xs whitespace-nowrap cursor-pointer"
+              className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2.5 text-xs whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Lock className="h-3.5 w-3.5" />
               <span>Save (PIN)</span>
@@ -303,14 +387,14 @@ export function ParentSettingsView({
         )}
       </section>
 
-      {/* Parent-Only Protected Security Controls */}
-      <div className="grid md:grid-cols-2 gap-6">
-        <section className="rounded-3xl glass-panel p-6">
+      {/* Parent-Only Protected Controls */}
+      <div className="grid md:grid-cols-2 gap-6 min-w-0">
+        <section className="rounded-3xl glass-panel p-4 sm:p-6 min-w-0">
           <h3 className="font-display text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Lock className="h-4 w-4 text-amber-500" />
-            Change Parent PIN
+            <Lock className="h-4 w-4 text-amber-500 shrink-0" />
+            <span className="break-words">Change Parent PIN</span>
           </h3>
-          <form onSubmit={handleUpdatePin} className="mt-4 flex gap-2.5">
+          <form onSubmit={handleUpdatePin} className="mt-4 flex flex-wrap sm:flex-nowrap gap-2.5">
             <input
               type="password"
               inputMode="numeric"
@@ -318,24 +402,24 @@ export function ParentSettingsView({
               value={newPin}
               onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
               placeholder="New 4–6 digit PIN"
-              className="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-sky-400"
+              className="flex-1 min-w-0 w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-sky-400"
             />
             <button
               type="submit"
-              className="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 py-2.5 text-xs whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 py-2.5 text-xs whitespace-nowrap shrink-0 cursor-pointer"
             >
               Update PIN
             </button>
           </form>
         </section>
 
-        <section className="rounded-3xl glass-panel p-6 flex flex-col justify-between">
+        <section className="rounded-3xl glass-panel p-4 sm:p-6 flex flex-col justify-between min-w-0">
           <div>
-            <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="font-display text-base font-bold text-slate-900 dark:text-white break-words">
               Protected Account Actions
             </h3>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Students cannot logout or reset study progress without entering the Parent PIN.
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed break-words">
+              Students cannot logout or reset progress without entering the Parent PIN.
             </p>
           </div>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -370,6 +454,12 @@ export function ParentSettingsView({
           </div>
         </section>
       </div>
+
+      <BadgesModal
+        open={showBadges}
+        badges={badges}
+        onClose={() => setShowBadges(false)}
+      />
     </div>
   );
 }

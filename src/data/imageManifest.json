@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.0",
+  "sourceDirectory": "public/pdfs/",
+  "outputDirectory": "public/images/",
+  "totalAssets": 9,
+  "assets": [
+    {
+      "id": "mathematics_u01_triangle",
+      "subjectId": "mathematics",
+      "unitNo": 1,
+      "captionSi": "සෘජුකෝණී ත්‍රිකෝණය සහ අර්ධ වෘත්තාකාර කොටස — පරිමිතිය හා පයිතගරස් (Geometry Diagram)",
+      "pageNumber": 12,
+      "sourcePdf": "Maths Book 1 - Grade 10.pdf",
+      "path": "/images/mathematics/u01_right_triangle_semicircle.webp"
+    },
+    {
+      "id": "science_u06_plant_cell",
+      "subjectId": "science",
+      "unitNo": 6,
+      "captionSi": "ශාක සෛලයේ ව්‍යුහය — සෛල බිත්තිය, හරිතලව, මයිටොකොන්ඩ්‍රියාව සහ න්‍යෂ්ටිය (Plant Cell)",
+      "pageNumber": 130,
+      "sourcePdf": "Science Book 1 - Grade 10.pdf",
+      "path": "/images/science/u06_plant_cell.webp"
+    },
+    {
+      "id": "science_u12_digestive",
+      "subjectId": "science",
+      "unitNo": 12,
+      "captionSi": "මිනිස් ආහාර ජීර්ණ පද්ධතිය — ගලනාලය, ආමාශය, අක්මාව සහ කුඩා අන්ත්‍රය (Digestive System)",
+      "pageNumber": 106,
+      "sourcePdf": "Science Book 2 - Grade 10.pdf",
+      "path": "/images/science/u12_digestive_system.webp"
+    },
+    {
+      "id": "ict_u04_logic_circuit",
+      "subjectId": "ict",
+      "unitNo": 4,
+      "captionSi": "තර්ක ද්වාර පරිපථය — AND ද්වාරය, OR ද්වාරය සහ ප්‍රතිදාන LED (Logic Gate Circuit)",
+      "pageNumber": 76,
+      "sourcePdf": "ICT - Grade 10.pdf",
+      "path": "/images/ict/u04_logic_gate_circuit.webp"
+    },
+    {
+      "id": "geography_u02_sl_map",
+      "subjectId": "geography",
+      "unitNo": 2,
+      "captionSi": "ශ්‍රී ලංකාවේ භූ විෂමතාවය සහ ප්‍රධාන ගංගා ද්‍රෝණි (Sri Lanka Relief Map)",
+      "pageNumber": 18,
+      "sourcePdf": "Geography - Grade 10.pdf",
+      "path": "/images/geography/u02_sri_lanka_relief_map.webp"
+    },
+    {
+      "id": "agriculture_u02_soil",
+      "subjectId": "agriculture",
+      "unitNo": 2,
+      "captionSi": "පාංශු පැතිකඩ — මතුපිට පස (Topsoil), යටි පස (Subsoil) සහ පාෂාණ ස්තර (Soil Profile)",
+      "pageNumber": 20,
+      "sourcePdf": "Agriculture - Grade 10.pdf",
+      "path": "/images/agriculture/u02_soil_profile.webp"
+    },
+    {
+      "id": "civic_u01_three_branches",
+      "subjectId": "civic",
+      "unitNo": 1,
+      "captionSi": "ප්‍රජාතන්ත්‍රවාදී බලතල බෙදීම — ව්‍යවස්ථාදායකය, විධායකය සහ අධිකරණය (Separation of Powers)",
+      "pageNumber": 10,
+      "sourcePdf": "Civic Education - Grade 10.pdf",
+      "path": "/images/civic/u01_three_branches.webp"
+    },
+    {
+      "id": "economics_u02_supply_demand",
+      "subjectId": "economics",
+      "unitNo": 2,
+      "captionSi": "ඉල්ලුම් සහ සැපයුම් වක්‍ර — වෙළඳපොළ සමතුලිත ලක්ෂ්‍යය (Demand & Supply Equilibrium)",
+      "pageNumber": 24,
+      "sourcePdf": "Economics - Grade 10.pdf",
+      "path": "/images/economics/u02_supply_demand.webp"
+    },
+    {
+      "id": "entrepreneurship_u03_marketing_4ps",
+      "subjectId": "entrepreneurship",
+      "unitNo": 3,
+      "captionSi": "අලෙවිකරණ මිශ්‍රයේ 4Ps — Product, Price, Place, Promotion (Marketing Mix Cycle)",
+      "pageNumber": 34,
+      "sourcePdf": "Entrepreneurship - Grade 10.pdf",
+      "path": "/images/entrepreneurship/u03_marketing_4ps.webp"
+    }
+  ]
+}

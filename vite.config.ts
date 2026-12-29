@@ -55,9 +55,21 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2,json}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webp,woff,woff2,json}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: /\/images\/.*\.(?:webp|png|jpg|jpeg|svg)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'sisulearn-visual-diagrams',
+                expiration: {
+                  maxEntries: 200,
+                  maxAgeSeconds: 60 * 60 * 24 * 180,
+                },
+                cacheableResponse: {statuses: [0, 200]},
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -89,6 +101,18 @@ export default defineConfig(() => {
                 cacheName: 'sisulearn-textbooks-pdf',
                 expiration: {
                   maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 180,
+                },
+                cacheableResponse: {statuses: [0, 200]},
+              },
+            },
+            {
+              urlPattern: /\.mp3$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'sisulearn-audio-lessons',
+                expiration: {
+                  maxEntries: 40,
                   maxAgeSeconds: 60 * 60 * 24 * 180,
                 },
                 cacheableResponse: {statuses: [0, 200]},

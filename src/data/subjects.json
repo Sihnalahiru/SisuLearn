@@ -10,31 +10,31 @@
       "category": "core",
       "nameSi": "ගණිතය",
       "nameEn": "Mathematics",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "descriptionSi": "පරිමිතිය, වර්ගමූලය, භාග, වීජ ගණිතය, ජ්‍යාමිතිය, ලඝුගණක, ප්‍රස්තාර හා සම්භාවිතාව",
+      "dailyGoalLabelSi": "පාඩම් සටහනක් + ගණන් 4ක්",
       "accentHex": "#38BDF8",
       "accentClass": "sky",
       "icon": "Calculator",
-      "descriptionSi": "පළමු හා දෙවන කොටස — වීජ ගණිතය, ජ්‍යාමිතිය, ත්‍රිකෝණමිතිය සහ සංඛ්‍යානය",
-      "chaptersCount": 24,
-      "estimatedMinutesPerDay": 10,
-      "dailyGoalLabelSi": "කුඩා පාඩමක් + ගණන් 1ක් විසඳන්න",
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
+      "chaptersCount": 32,
+      "estimatedMinutesPerDay": 8,
       "books": [
         {
-          "partLabel": "Part 1",
-          "partLabelSi": "1 වන කොටස",
-          "fileName": "Maths Book 1 - Grade 10.pdf",
+          "partLabel": "Part I",
+          "partLabelSi": "පළමු කොටස",
+          "fileName": "Maths_Book_1_-_Grade_10_5d9ce2b4.pdf",
+          "pdfPath": "/assets/aistudio/Maths_Book_1_-_Grade_10_5d9ce2b4.pdf",
           "sizeMB": 8.4,
-          "pages": 178,
-          "chapters": ["පරිමිතිය", "වර්ගමූලය", "භාග", "ද්විපද ප්‍රකාශන", "අංගසාම්‍යය", "සාධක"]
+          "pages": 188
         },
         {
-          "partLabel": "Part 2",
-          "partLabelSi": "2 වන කොටස",
-          "fileName": "Maths Book 2 - Grade 10.pdf",
+          "partLabel": "Part II",
+          "partLabelSi": "දෙවන කොටස",
+          "fileName": "Maths_Book_2_-_Grade_10_ba0b1885.pdf",
+          "pdfPath": "/assets/aistudio/Maths_Book_2_-_Grade_10_ba0b1885.pdf",
           "sizeMB": 7.9,
-          "pages": 164,
-          "chapters": ["වර්ගඵලය", "ප්‍රස්තාර", "සමීකරණ", "සම්භාවිතාව", "කුලක", "වෘත්ත"]
+          "pages": 205
         }
       ]
     },
@@ -43,31 +43,31 @@
       "category": "core",
       "nameSi": "විද්‍යාව",
       "nameEn": "Science",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "descriptionSi": "ජීවයේ රසායනික පදනම, චලිතය, පදාර්ථයේ ව්‍යුහය, බල, රසායනික බන්ධන, ධාරා විද්‍යුතය හා ප්‍රවේණිය",
+      "dailyGoalLabelSi": "සටහනක් + බහුවරණ 2ක්",
       "accentHex": "#34D399",
       "accentClass": "emerald",
       "icon": "FlaskConical",
-      "descriptionSi": "භෞතික, රසායනික හා ජීව විද්‍යාත්මක සිද්ධාන්ත සරල සිංහලෙන්",
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
       "chaptersCount": 20,
-      "estimatedMinutesPerDay": 9,
-      "dailyGoalLabelSi": "කුඩා පාඩමක් + බහුවරණ 2ක්",
+      "estimatedMinutesPerDay": 6,
       "books": [
         {
-          "partLabel": "Part 1",
-          "partLabelSi": "1 වන කොටස",
-          "fileName": "Science Book 1 - Grade 10.pdf",
+          "partLabel": "Part I",
+          "partLabelSi": "පළමු කොටස",
+          "fileName": "Science_Book_1_-_Grade_10_8f069628.pdf",
+          "pdfPath": "/assets/aistudio/Science_Book_1_-_Grade_10_8f069628.pdf",
           "sizeMB": 8.6,
-          "pages": 212,
-          "chapters": ["ජීවයේ රසායනික පදනම", "සරල රේඛීය චලිතය", "පදාර්ථයේ ව්‍යුහය", "බලය හා චලිතය"]
+          "pages": 208
         },
         {
-          "partLabel": "Part 2",
-          "partLabelSi": "2 වන කොටස",
-          "fileName": "Science Book 2 - Grade 10.pdf",
+          "partLabel": "Part II",
+          "partLabelSi": "දෙවන කොටස",
+          "fileName": "Science_Book_2_-_Grade_10_912bc111.pdf",
+          "pdfPath": "/assets/aistudio/Science_Book_2_-_Grade_10_912bc111.pdf",
           "sizeMB": 8.1,
-          "pages": 196,
-          "chapters": ["රසායනික බන්ධන", "විද්‍යුතය", "ප්‍රභාසංශ්ලේෂණය", "තරංග හා ධ්වනිය"]
+          "pages": 194
         }
       ]
     },
@@ -75,32 +75,32 @@
       "id": "english",
       "category": "core",
       "nameSi": "ඉංග්‍රීසි (ද්විභාෂා)",
-      "nameEn": "English",
-      "languageMode": "bilingual",
-      "voice": "en-GB-SoniaNeural",
+      "nameEn": "English (Bilingual)",
+      "descriptionSi": "කියවීම, ව්‍යාකරණ, වචන මාලාව, සංවාද සහ ලේඛන කුසලතා (ද්විභාෂා පැහැදිලි කිරීම් සමඟ)",
+      "dailyGoalLabelSi": "1 Reading + Grammar + 2 MCQs",
       "accentHex": "#A78BFA",
       "accentClass": "violet",
       "icon": "Languages",
-      "descriptionSi": "සිංහල පැහැදිලි කිරීම් සමඟ ඉංග්‍රීසි කියවීම, වචන මාලාව සහ උච්චාරණය (Bilingual Mode)",
+      "voice": "en-GB-SoniaNeural",
+      "languageMode": "bilingual",
       "chaptersCount": 14,
-      "estimatedMinutesPerDay": 8,
-      "dailyGoalLabelSi": "Audio reading + නව වචන 5ක්",
+      "estimatedMinutesPerDay": 7,
       "books": [
         {
           "partLabel": "Pupil's Book",
-          "partLabelSi": "පෙළපොත",
-          "fileName": "English Book - Grade 10.pdf",
+          "partLabelSi": "පෙළ පොත",
+          "fileName": "English_Book_-_Grade_10_72d8a069.pdf",
+          "pdfPath": "/assets/aistudio/English_Book_-_Grade_10_72d8a069.pdf",
           "sizeMB": 5.2,
-          "pages": 152,
-          "chapters": ["People", "On Your Way", "Travel", "Let's Talk", "Best Practices"]
+          "pages": 148
         },
         {
-          "partLabel": "Work Book",
-          "partLabelSi": "වැඩපොත",
-          "fileName": "English Work Book - Grade 10.pdf",
+          "partLabel": "Workbook",
+          "partLabelSi": "වැඩ පොත",
+          "fileName": "English_Work_Book_-_Grade_10_1766cb7a.pdf",
+          "pdfPath": "/assets/aistudio/English_Work_Book_-_Grade_10_1766cb7a.pdf",
           "sizeMB": 3.8,
-          "pages": 118,
-          "chapters": ["Grammar Drills", "Comprehension", "Vocabulary", "Writing Tasks"]
+          "pages": 77
         }
       ]
     },
@@ -109,23 +109,23 @@
       "category": "core",
       "nameSi": "සිංහල භාෂාව හා සාහිත්‍යය",
       "nameEn": "Sinhala",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "descriptionSi": "අක්ෂර මාලාව, ව්‍යාකරණ, සන්ධි, සාහිත්‍ය රසවින්දනය, සඳෙස් කාව්‍ය, නාට්‍ය හා රචනා",
+      "dailyGoalLabelSi": "සාහිත්‍ය/ව්‍යාකරණ සටහනක් + බහුවරණ 2ක්",
       "accentHex": "#FBBF24",
       "accentClass": "amber",
       "icon": "Feather",
-      "descriptionSi": "සාහිත්‍ය රසවින්දනය, ව්‍යාකරණ, රචනා සහ සාරාංශ ලිවීම",
-      "chaptersCount": 18,
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
+      "chaptersCount": 23,
       "estimatedMinutesPerDay": 5,
-      "dailyGoalLabelSi": "ව්‍යාකරණ සටහනක් + බහුවරණ 2ක්",
       "books": [
         {
-          "partLabel": "Complete Book",
-          "partLabelSi": "සම්පූර්ණ පොත",
-          "fileName": "Sinhala - Grade 10.pdf",
+          "partLabel": "Textbook",
+          "partLabelSi": "පෙළ පොත",
+          "fileName": "Sinhala_-_Grade_10_f314bd18.pdf",
+          "pdfPath": "/assets/aistudio/Sinhala_-_Grade_10_f314bd18.pdf",
           "sizeMB": 5.6,
-          "pages": 204,
-          "chapters": ["ව්‍යාකරණ", "ගද්‍ය සාහිත්‍යය", "පද්‍ය සාහිත්‍යය", "රචනා කලාව"]
+          "pages": 213
         }
       ]
     },
@@ -134,23 +134,23 @@
       "category": "core",
       "nameSi": "බුද්ධ ධර්මය",
       "nameEn": "Buddhism",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "descriptionSi": "තෙරුවන් ගුණ, භාවනා, සිගාලෝවාද, කර්මය, තිලකුණු, පටිච්ච සමුප්පාදය, චතුරාර්ය සත්‍යය හා බෞද්ධ කලාව",
+      "dailyGoalLabelSi": "දහම් සටහනක් + බහුවරණ 2ක්",
       "accentHex": "#FB923C",
       "accentClass": "orange",
       "icon": "Sun",
-      "descriptionSi": "බුදුදහමේ මූලික ඉගැන්වීම්, ශාසන ඉතිහාසය සහ සාරධර්ම",
-      "chaptersCount": 22,
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
+      "chaptersCount": 23,
       "estimatedMinutesPerDay": 4,
-      "dailyGoalLabelSi": "ධර්ම කරුණු 1ක් + බහුවරණ 2ක්",
       "books": [
         {
-          "partLabel": "Complete Book",
-          "partLabelSi": "සම්පූර්ණ පොත",
-          "fileName": "Buddhism - Grade 10.pdf",
+          "partLabel": "Textbook",
+          "partLabelSi": "පෙළ පොත",
+          "fileName": "Buddhism_-_Grade_10_da2dfb1e.pdf",
+          "pdfPath": "/assets/aistudio/Buddhism_-_Grade_10_da2dfb1e.pdf",
           "sizeMB": 4.1,
-          "pages": 168,
-          "chapters": ["ත්‍රිලක්ෂණය", "පටිච්චසමුප්පාදය", "සීලය", "බෞද්ධ සංස්කෘතිය"]
+          "pages": 134
         }
       ]
     },
@@ -159,23 +159,23 @@
       "category": "optional",
       "nameSi": "තොරතුරු හා සන්නිවේදන තාක්ෂණය",
       "nameEn": "ICT",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "descriptionSi": "පරිගණක පද්ධති, දත්ත නිරූපණය, තාර්කික ද්වාර, මෙහෙයුම් පද්ධති, වදන් සැකසුම්, පැතුරුම්පත් හා දත්ත සමුදාය",
+      "dailyGoalLabelSi": "තාක්ෂණ සටහනක් + බහුවරණ 2ක්",
       "accentHex": "#22D3EE",
       "accentClass": "cyan",
       "icon": "Cpu",
-      "descriptionSi": "ද්විමය සංඛ්‍යා (Binary), දත්ත සමුදාය (Database) සහ තර්ක ද්වාර (Logic Gates)",
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
       "chaptersCount": 9,
-      "estimatedMinutesPerDay": 4,
-      "dailyGoalLabelSi": "සංකල්ප 1ක් + බහුවරණ 2ක්",
+      "estimatedMinutesPerDay": 5,
       "books": [
         {
-          "partLabel": "Complete Book",
-          "partLabelSi": "සම්පූර්ණ පොත",
-          "fileName": "ICT - Grade 10.pdf",
+          "partLabel": "Textbook",
+          "partLabelSi": "පෙළ පොත",
+          "fileName": "ICT_-_Grade_10_1819c08d.pdf",
+          "pdfPath": "/assets/aistudio/ICT_-_Grade_10_1819c08d.pdf",
           "sizeMB": 4.8,
-          "pages": 192,
-          "chapters": ["සංඛ්‍යා පද්ධති (Number Systems)", "තර්ක ද්වාර (Logic Gates)", "මෙහෙයුම් පද්ධති (OS)", "වදන් සැකසුම්"]
+          "pages": 304
         }
       ]
     },
@@ -184,23 +184,23 @@
       "category": "optional",
       "nameSi": "භූගෝල විද්‍යාව",
       "nameEn": "Geography",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "descriptionSi": "පෘථිවියේ සංයුතිය, භෞතික ලක්ෂණ, කෘෂිකාර්මික භූමි පරිභෝග, කර්මාන්ත හා සිතියම් හැඳින්වීම",
+      "dailyGoalLabelSi": "භූගෝල සටහනක් + බහුවරණ 2ක්",
       "accentHex": "#4ADE80",
       "accentClass": "green",
       "icon": "Globe2",
-      "descriptionSi": "ශ්‍රී ලංකාවේ හා ලෝකයේ භෞතික සහ මානව භූගෝලීය ලක්ෂණ",
-      "chaptersCount": 8,
-      "estimatedMinutesPerDay": 3,
-      "dailyGoalLabelSi": "සිතියම් සටහනක් + බහුවරණ 2ක්",
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
+      "chaptersCount": 7,
+      "estimatedMinutesPerDay": 4,
       "books": [
         {
-          "partLabel": "Complete Book",
-          "partLabelSi": "සම්පූර්ණ පොත",
-          "fileName": "Geography - Grade 10.pdf",
+          "partLabel": "Textbook",
+          "partLabelSi": "පෙළ පොත",
+          "fileName": "Geography_-_Grade_10_8855e678.pdf",
+          "pdfPath": "/assets/aistudio/Geography_-_Grade_10_8855e678.pdf",
           "sizeMB": 3.4,
-          "pages": 144,
-          "chapters": ["පෘථිවි ව්‍යුහය", "දේශගුණය", "සිතියම් කියවීම", "ජනගහනය"]
+          "pages": 157
         }
       ]
     },
@@ -209,23 +209,23 @@
       "category": "optional",
       "nameSi": "පුරවැසි අධ්‍යාපනය",
       "nameEn": "Civic Education",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "descriptionSi": "ප්‍රජාතන්ත්‍රවාදී පාලනය, බලය විමධ්‍යගත කිරීම, බහු සංස්කෘතික සමාජය, ආර්ථික ක්‍රම හා ගැටුම් නිරාකරණය",
+      "dailyGoalLabelSi": "පුරවැසි සටහනක් + බහුවරණ 2ක්",
       "accentHex": "#60A5FA",
       "accentClass": "blue",
       "icon": "Scale",
-      "descriptionSi": "ප්‍රජාතන්ත්‍රවාදී පාලනය, මානව හිමිකම් සහ පුරවැසි වගකීම්",
-      "chaptersCount": 6,
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
+      "chaptersCount": 5,
       "estimatedMinutesPerDay": 3,
-      "dailyGoalLabelSi": "කෙටි සටහනක් + බහුවරණ 2ක්",
       "books": [
         {
-          "partLabel": "Complete Book",
-          "partLabelSi": "සම්පූර්ණ පොත",
-          "fileName": "Civic - Grade 10.pdf",
+          "partLabel": "Textbook",
+          "partLabelSi": "පෙළ පොත",
+          "fileName": "Civic_-_Grade_10_6bd55acc.pdf",
+          "pdfPath": "/assets/aistudio/Civic_-_Grade_10_6bd55acc.pdf",
           "sizeMB": 2.3,
-          "pages": 120,
-          "chapters": ["ප්‍රජාතන්ත්‍රවාදය", "බලතල බෙදීම", "නීතියේ ආධිපත්‍යය", "මානව හිමිකම්"]
+          "pages": 108
         }
       ]
     },
@@ -234,48 +234,48 @@
       "category": "optional",
       "nameSi": "කෘෂි හා ආහාර තාක්ෂණය",
       "nameEn": "Agriculture",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "descriptionSi": "දේශගුණය, පස, බෝග වර්ගීකරණය, බිම් සැකසීම, තවාන්, ජල කළමනාකරණය, ශාක පෝෂණය, පළිබෝධ හා වී වගාව",
+      "dailyGoalLabelSi": "කෘෂි සටහනක් + බහුවරණ 2ක්",
       "accentHex": "#A3E635",
       "accentClass": "lime",
       "icon": "Sprout",
-      "descriptionSi": "බෝග වගාව, පස් විද්‍යාව, පොහොර භාවිතය සහ ආහාර සුරක්ෂිතතාව",
-      "chaptersCount": 12,
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
+      "chaptersCount": 10,
       "estimatedMinutesPerDay": 3,
-      "dailyGoalLabelSi": "කුඩා පාඩමක් + බහුවරණ 2ක්",
       "books": [
         {
-          "partLabel": "Complete Book",
-          "partLabelSi": "සම්පූර්ණ පොත",
-          "fileName": "Agriculture - Grade 10.pdf",
+          "partLabel": "Textbook",
+          "partLabelSi": "පෙළ පොත",
+          "fileName": "Agriculture_-_Grade_10_fbea2cb8.pdf",
+          "pdfPath": "/assets/aistudio/Agriculture_-_Grade_10_fbea2cb8.pdf",
           "sizeMB": 2.6,
-          "pages": 136,
-          "chapters": ["පාංශු විද්‍යාව", "බෝග වගාව", "ජල කළමනාකරණය", "පළිබෝධ පාලනය"]
+          "pages": 190
         }
       ]
     },
     {
       "id": "economics",
       "category": "optional",
-      "nameSi": "ආර්ථික විද්‍යාව",
-      "nameEn": "Economics",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "nameSi": "ව්‍යාපාර හා ගිණුම්කරණ අධ්‍යයනය",
+      "nameEn": "Business & Accounting",
+      "descriptionSi": "ව්‍යාපාර පසුබිම, පරිසරය, සංවිධාන, ගිණුම්කරණ සමීකරණය, ද්විත්ව සටහන්, මූලික පොත් හා ශේෂ පිරික්සුම",
+      "dailyGoalLabelSi": "ගිණුම්කරණ සටහනක් + බහුවරණ 2ක්",
       "accentHex": "#F472B6",
       "accentClass": "pink",
       "icon": "TrendingUp",
-      "descriptionSi": "ඉල්ලුම හා සැපයුම (Demand & Supply), නිෂ්පාදන සාධක සහ මුදල්",
-      "chaptersCount": 8,
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
+      "chaptersCount": 12,
       "estimatedMinutesPerDay": 3,
-      "dailyGoalLabelSi": "ප්‍රස්තාර කරුණක් + බහුවරණ 2ක්",
       "books": [
         {
-          "partLabel": "Complete Book",
-          "partLabelSi": "සම්පූර්ණ පොත",
-          "fileName": "Econ - Grade 10.pdf",
+          "partLabel": "Textbook",
+          "partLabelSi": "පෙළ පොත",
+          "fileName": "Econ_-_Grade_10_ac7c4d9e.pdf",
+          "pdfPath": "/assets/aistudio/Econ_-_Grade_10_ac7c4d9e.pdf",
           "sizeMB": 2.1,
-          "pages": 116,
-          "chapters": ["ආර්ථික ගැටලුව", "ඉල්ලුම (Demand)", "සැපයුම (Supply)", "වෙළෙඳපොළ"]
+          "pages": 178
         }
       ]
     },
@@ -284,23 +284,23 @@
       "category": "optional",
       "nameSi": "ව්‍යවසායකත්ව අධ්‍යයනය",
       "nameEn": "Entrepreneurship",
-      "languageMode": "sinhala",
-      "voice": "si-LK-ThiliniNeural",
+      "descriptionSi": "ව්‍යවසායකත්වය, ව්‍යාපාර සම්බන්ධතා, ප්‍රතිලාභ, කුඩා ව්‍යාපාර, පරිසරය හා ව්‍යාපාර අදහස්",
+      "dailyGoalLabelSi": "ව්‍යවසායක සටහනක් + බහුවරණ 2ක්",
       "accentHex": "#FCD34D",
       "accentClass": "yellow",
       "icon": "Briefcase",
-      "descriptionSi": "ව්‍යාපාරික අදහස්, අලෙවිකරණය (Marketing) සහ මූල්‍ය කළමනාකරණය",
+      "voice": "si-LK-ThiliniNeural",
+      "languageMode": "sinhala",
       "chaptersCount": 7,
       "estimatedMinutesPerDay": 3,
-      "dailyGoalLabelSi": "ව්‍යාපාර කරුණක් + බහුවරණ 2ක්",
       "books": [
         {
-          "partLabel": "Complete Book",
-          "partLabelSi": "සම්පූර්ණ පොත",
-          "fileName": "Entrepenius - Grade 10.pdf",
+          "partLabel": "Textbook",
+          "partLabelSi": "පෙළ පොත",
+          "fileName": "Entrepenius_-_Grade_10_3871ed90.pdf",
+          "pdfPath": "/assets/aistudio/Entrepenius_-_Grade_10_3871ed90.pdf",
           "sizeMB": 1.8,
-          "pages": 108,
-          "chapters": ["ව්‍යවසායකයා", "ව්‍යාපාර සැලසුම", "අලෙවිකරණය", "මූල්‍ය වාර්තා"]
+          "pages": 108
         }
       ]
     }

@@ -1,10 +1,12 @@
 import subjectsJson from './subjects.json';
+import { build365DayTargets, SYLLABUS_TOTALS } from './syllabusTargets';
 import type {
   DailyTargetItem,
   EnglishVocabWord,
   QuickQuizQuestion,
   RankTitle,
   SubjectItem,
+  SubjectSyllabusProgress,
 } from '../types';
 
 export const SUBJECTS: SubjectItem[] = subjectsJson.subjects as SubjectItem[];
@@ -12,7 +14,17 @@ export const CATALOG_META = {
   totalBooks: subjectsJson.totalBooks,
   totalSizeMB: subjectsJson.totalSizeMB,
   grade: subjectsJson.grade,
+  totalUnits: SYLLABUS_TOTALS.units,
+  totalMcqs: SYLLABUS_TOTALS.mcqs,
+  totalCards: SYLLABUS_TOTALS.cards,
 };
+
+export function getDayOfYearColombo(): number {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  const diff = now.getTime() - start.getTime();
+  return Math.max(1, Math.min(365, Math.floor(diff / (1000 * 60 * 60 * 24))));
+}
 
 export const TEACHER_PORTRAIT_URL =
   '/src/assets/images/sinhala_teacher_portrait_1798524267206.jpg';
@@ -58,34 +70,34 @@ export const TWELVE_MONTH_MILESTONES: TermMilestone[] = [
   {
     id: 'term-1',
     termLabel: 'Months 1–3',
-    monthsLabel: 'Term 1',
+    monthsLabel: 'Term 1 (Days 1–90)',
     titleSi: 'මූලික සංකල්ප ශක්තිමත් කිරීම',
-    focusSi: 'පළමු වාරයේ සියලුම මූලික පාඩම් (Core + Optional) සහ කෙටි සටහන්',
-    progressPct: 48,
+    focusSi: 'පළමු වාරයේ ඒකක 56 · MCQ ~550 · සූත්‍ර/ෆ්ලෑෂ්කාඩ් සහ කෙටි සටහන්',
+    progressPct: 0,
     status: 'active',
   },
   {
     id: 'term-2',
     termLabel: 'Months 4–6',
-    monthsLabel: 'Term 2',
+    monthsLabel: 'Term 2 (Days 91–180)',
     titleSi: 'ව්‍යුහගත ප්‍රශ්න සහ ගැඹුරු අධ්‍යයනය',
-    focusSi: 'දෙවන වාරයේ පාඩම්, ගණිත අභ්‍යාස සහ ඉංග්‍රීසි වචන මාලාව',
+    focusSi: 'දෙවන වාරයේ ඒකක 57 · MCQ ~560 · Labs, Diagrams සහ Vocab',
     progressPct: 0,
     status: 'upcoming',
   },
   {
     id: 'term-3',
     termLabel: 'Months 7–9',
-    monthsLabel: 'Term 3',
+    monthsLabel: 'Term 3 (Days 181–270)',
     titleSi: 'විෂය නිර්දේශය අවසන් කිරීම',
-    focusSi: 'තෙවන වාරයේ සියලුම ඒකක සහ ආදර්ශ පරීක්ෂණ',
+    focusSi: 'තෙවන වාරයේ ඒකක 49 · MCQ ~485 · සම්පූර්ණ විෂය නිර්දේශය 100%',
     progressPct: 0,
     status: 'upcoming',
   },
   {
     id: 'revision',
     termLabel: 'Months 10–12',
-    monthsLabel: 'Revision & Past Papers',
+    monthsLabel: 'Revision (Days 271–365)',
     titleSi: 'පුනරීක්ෂණ සහ පසුගිය විභාග ප්‍රශ්න පත්‍ර',
     focusSi: 'කාල කළමනාකරණය, Mistake Bank පුනරීක්ෂණය සහ O/L අනුමාන ප්‍රශ්න',
     progressPct: 0,
@@ -93,36 +105,12 @@ export const TWELVE_MONTH_MILESTONES: TermMilestone[] = [
   },
 ];
 
-export function buildDailyTargets(catchUpMode: boolean): DailyTargetItem[] {
-  return SUBJECTS.map((s) => {
-    const firstChapter = s.books[0]?.chapters[0] || s.nameSi;
-    const isEnglish = s.id === 'english';
-    const isMaths = s.id === 'mathematics';
-    return {
-      id: `target_${s.id}`,
-      subjectId: s.id,
-      subjectNameSi: s.nameSi,
-      subjectNameEn: s.nameEn,
-      languageMode: s.languageMode,
-      accentHex: s.accentHex,
-      lessonTitle: isEnglish
-        ? `Unit 1: ${firstChapter} (Reading & Audio)`
-        : `${firstChapter} — කුඩා පාඩම`,
-      taskLabel: catchUpMode
-        ? isEnglish
-          ? 'Catch-Up: 3 Core Words + Audio'
-          : 'Catch-Up: කෙටි සාරාංශය + ප්‍රශ්න 1ක්'
-        : isEnglish
-          ? 'Audio reading + 5 vocab words'
-          : isMaths
-            ? 'කුඩා පාඩම + ගණන් 1ක්'
-            : 'කුඩා පාඩම + බහුවරණ 2ක්',
-      kind: isEnglish ? 'vocab' : isMaths ? 'lesson' : 'quiz',
-      minutes: catchUpMode ? Math.max(2, s.estimatedMinutesPerDay - 2) : s.estimatedMinutesPerDay,
-      xpReward: isEnglish ? 20 : isMaths ? 25 : 15,
-      completed: false,
-    };
-  });
+export function buildDailyTargets(
+  catchUpMode: boolean,
+  subjectProgressMap: Record<string, SubjectSyllabusProgress> = {}
+): DailyTargetItem[] {
+  const day = getDayOfYearColombo();
+  return build365DayTargets(day, catchUpMode, subjectProgressMap) as DailyTargetItem[];
 }
 
 export const ENGLISH_DAILY_VOCAB: EnglishVocabWord[] = [

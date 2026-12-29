@@ -12,6 +12,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
 } from 'firebase/firestore';
@@ -28,10 +29,11 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react';
+import { AudioMiniPlayer } from './components/AudioMiniPlayer';
 import { AuthGate } from './components/AuthGate';
 import { DailyRewardModal } from './components/DailyRewardModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ExamMode } from './components/ExamMode';
+import { ExamEngine } from './components/ExamEngine';
 import { FloatingTeacherWidget } from './components/FloatingTeacherWidget';
 import { HomeDashboard } from './components/HomeDashboard';
 import { ParentPinModal } from './components/ParentPinModal';
@@ -41,6 +43,7 @@ import { SubjectLibrary } from './components/SubjectLibrary';
 import { TeacherAudioHub } from './components/TeacherAudioHub';
 import { ToastStack } from './components/ToastStack';
 import { buildDailyTargets, getRankFromXp } from './data/curriculum';
+import { computeBadges, SPACED_REPETITION_INTERVALS } from './data/learningContent';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import {
   auth,
@@ -64,15 +67,19 @@ import {
   setSoundMuted,
 } from './lib/sound';
 import type {
+  AudioLessonTrack,
   BookmarkItem,
   DailyTargetItem,
+  ExamModeType,
   FloatingXpItem,
   MistakeItem,
   QuickQuizQuestion,
+  SubjectSyllabusProgress,
   TabId,
   ToastMessage,
   UserProgressState,
 } from './types';
+import { clearSmartReviewMap, recordSmartAnswer } from './utils/smartReview';
 
 const LOCAL_STATE_KEY = 'sisulearn10_local_state_v1';
 
@@ -127,11 +134,24 @@ function SisuLearnApp() {
   );
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [mistakes, setMistakes] = useState<MistakeItem[]>([]);
+  const [subjectProgress, setSubjectProgress] = useState<
+    Record<string, SubjectSyllabusProgress>
+  >({});
+  const [teacherSection, setTeacherSection] = useState<
+    'audio' | 'notes' | 'diagrams' | 'labs' | 'voice' | 'pocket' | 'pomodoro'
+  >('labs');
+  const [teacherLab, setTeacherLab] = useState<'maths' | 'ict' | 'english'>('maths');
+  const [examSubTab, setExamSubTab] = useState<
+    'exam' | 'term' | 'essays' | 'pastpapers' | 'arcade' | 'mistakes'
+  >('exam');
+  const [examSubjectId, setExamSubjectId] = useState<string>('all');
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [xpPopups, setXpPopups] = useState<FloatingXpItem[]>([]);
   const [showDailyReward, setShowDailyReward] = useState(false);
   const [teacherPrompt, setTeacherPrompt] = useState<string | null>(null);
+  const [activeAudioTrack, setActiveAudioTrack] = useState<AudioLessonTrack | null>(null);
+  const [speedRoundPassed, setSpeedRoundPassed] = useState(false);
   const [pinModal, setPinModal] = useState<{
     open: boolean;
     title: string;
@@ -196,12 +216,18 @@ function SisuLearnApp() {
     try {
       localStorage.setItem(
         LOCAL_STATE_KEY,
-        JSON.stringify({ profile, dailyTargets, bookmarks, mistakes })
+        JSON.stringify({
+          profile,
+          dailyTargets,
+          bookmarks,
+          mistakes,
+          subjectProgress,
+        })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [authReady, profile, dailyTargets, bookmarks, mistakes]);
+  }, [authReady, profile, dailyTargets, bookmarks, mistakes, subjectProgress]);
 
   // Connectivity toast notifications
   useEffect(() => {
@@ -241,6 +267,9 @@ function SisuLearnApp() {
         if (Array.isArray(parsed.dailyTargets)) setDailyTargets(parsed.dailyTargets);
         if (Array.isArray(parsed.bookmarks)) setBookmarks(parsed.bookmarks);
         if (Array.isArray(parsed.mistakes)) setMistakes(parsed.mistakes);
+        if (parsed.subjectProgress && typeof parsed.subjectProgress === 'object') {
+          setSubjectProgress(parsed.subjectProgress);
+        }
       }
     } catch {
       // Ignore corrupt cache
@@ -274,12 +303,21 @@ function SisuLearnApp() {
             parentPinHash: defaultHash,
           };
 
-          // Load PII-isolated parent security doc
+          // Load PII-isolated parent security doc (quietly migrate legacy default hash to new default)
           try {
             const secSnap = await getDoc(doc(db, 'users', uid, 'private', 'security'));
             if (secSnap.exists()) {
               const sec = secSnap.data();
-              loadedProfile.parentPinHash = sec.parentPinHash || defaultHash;
+              const legacyDefaultHash = await hashParentPin('1234');
+              if (!sec.parentPinHash || sec.parentPinHash === legacyDefaultHash) {
+                loadedProfile.parentPinHash = defaultHash;
+                updateDoc(doc(db, 'users', uid, 'private', 'security'), {
+                  parentPinHash: defaultHash,
+                  updatedAt: serverTimestamp(),
+                }).catch(() => {});
+              } else {
+                loadedProfile.parentPinHash = sec.parentPinHash;
+              }
               loadedProfile.whatsappPhone = sec.whatsappPhone || DEFAULT_WHATSAPP_PHONE;
               loadedProfile.dailyReportTime = sec.dailyReportTime || '20:30';
               loadedProfile.reportEnabled = Boolean(sec.reportEnabled);
@@ -356,7 +394,7 @@ function SisuLearnApp() {
           })
         );
 
-        // Load Mistake Bank
+        // Load Mistake Bank (with spaced-repetition defaults for legacy entries)
         const mkSnap = await getDocs(
           query(
             collection(db, 'users', uid, 'mistakeBank'),
@@ -374,11 +412,47 @@ function SisuLearnApp() {
               chosenAnswer: val.chosenAnswer || '',
               correctAnswer: val.correctAnswer,
               explanationSi: val.explanationSi || '',
+              questionImage: typeof val.questionImage === 'string' ? val.questionImage : undefined,
+              questionImageAltSi:
+                typeof val.questionImageAltSi === 'string' ? val.questionImageAltSi : undefined,
+              explanationImage:
+                typeof val.explanationImage === 'string' ? val.explanationImage : undefined,
               reviewed: Boolean(val.reviewed),
+              intervalDays: Number(val.intervalDays ?? 1),
+              streakCorrect: Number(val.streakCorrect ?? 0),
+              nextReviewAtMs: val.nextReviewAt?.toMillis?.() || Date.now(),
               createdAtMs: val.createdAt?.toMillis?.() || Date.now(),
             };
           })
         );
+
+        // Load Subject Syllabus Progress (offline-first sync)
+        try {
+          const spSnap = await getDocs(
+            query(
+              collection(db, 'users', uid, 'subjectProgress'),
+              where('ownerUid', '==', uid),
+              limit(20)
+            )
+          );
+          if (!spSnap.empty) {
+            const loaded: Record<string, SubjectSyllabusProgress> = {};
+            spSnap.docs.forEach((d) => {
+              const val = d.data();
+              loaded[d.id] = {
+                subjectId: d.id,
+                completedUnitIds: Array.isArray(val.completedUnitIds)
+                  ? val.completedUnitIds
+                  : [],
+                mcqsDone: Number(val.mcqsDone ?? 0),
+                updatedAtMs: val.updatedAt?.toMillis?.() || Date.now(),
+              };
+            });
+            setSubjectProgress(loaded);
+          }
+        } catch {
+          // Keep offline localStorage copy if rules/network unavailable
+        }
       } catch (err) {
         if (err instanceof Error && err.message.includes('permission')) {
           handleFirestoreError(err, OperationType.GET, userPath);
@@ -453,6 +527,97 @@ function SisuLearnApp() {
     [user]
   );
 
+  const syncSubjectProgressDoc = useCallback(
+    async (subjectId: string, nextEntry: SubjectSyllabusProgress) => {
+      if (!user) return;
+      try {
+        await setDoc(doc(db, 'users', user.uid, 'subjectProgress', subjectId), {
+          ownerUid: user.uid,
+          subjectId,
+          completedUnitIds: nextEntry.completedUnitIds.slice(0, 40),
+          mcqsDone: Math.min(1000, Math.max(0, nextEntry.mcqsDone)),
+          updatedAt: serverTimestamp(),
+        });
+      } catch {
+        // Offline queue will retry when online
+      }
+    },
+    [user]
+  );
+
+  const handleToggleSyllabusUnit = useCallback(
+    (subjectId: string, unitId: string, clientX: number, clientY: number) => {
+      let added = false;
+      setSubjectProgress((prev) => {
+        const cur: SubjectSyllabusProgress = prev[subjectId] || {
+          subjectId,
+          completedUnitIds: [],
+          mcqsDone: 0,
+          updatedAtMs: Date.now(),
+        };
+        const exists = cur.completedUnitIds.includes(unitId);
+        added = !exists;
+        const nextIds = exists
+          ? cur.completedUnitIds.filter((id) => id !== unitId)
+          : [...cur.completedUnitIds, unitId];
+        const nextEntry: SubjectSyllabusProgress = {
+          ...cur,
+          completedUnitIds: nextIds,
+          updatedAtMs: Date.now(),
+        };
+        syncSubjectProgressDoc(subjectId, nextEntry);
+        return { ...prev, [subjectId]: nextEntry };
+      });
+
+      if (added) {
+        playCorrectSound();
+        spawnXp(15, clientX, clientY);
+        setProfile((p) => {
+          const nextXp = p.xp + 15;
+          const nextRank = getRankFromXp(nextXp).rank;
+          const nextState = {
+            ...p,
+            xp: nextXp,
+            rank: nextRank,
+            completedLessonsCount: p.completedLessonsCount + 1,
+          };
+          syncProfileFields({
+            xp: nextXp,
+            rank: nextRank,
+            completedLessonsCount: nextState.completedLessonsCount,
+          });
+          syncDailyMetric(nextState);
+          return nextState;
+        });
+        addToast('Unit saved (+15 XP)', 'success');
+      } else {
+        playTapSound();
+      }
+    },
+    [addToast, spawnXp, syncDailyMetric, syncProfileFields, syncSubjectProgressDoc]
+  );
+
+  const bumpSubjectMcqCount = useCallback(
+    (subjectId: string, delta: number) => {
+      setSubjectProgress((prev) => {
+        const cur: SubjectSyllabusProgress = prev[subjectId] || {
+          subjectId,
+          completedUnitIds: [],
+          mcqsDone: 0,
+          updatedAtMs: Date.now(),
+        };
+        const nextEntry: SubjectSyllabusProgress = {
+          ...cur,
+          mcqsDone: Math.min(1000, cur.mcqsDone + delta),
+          updatedAtMs: Date.now(),
+        };
+        syncSubjectProgressDoc(subjectId, nextEntry);
+        return { ...prev, [subjectId]: nextEntry };
+      });
+    },
+    [syncSubjectProgressDoc]
+  );
+
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     setAuthError(null);
@@ -503,6 +668,9 @@ function SisuLearnApp() {
         if (nextCompleted) {
           playCorrectSound();
           spawnXp(t.xpReward, clientX, clientY);
+          if (t.dailyMcqQuota && t.dailyMcqQuota > 0) {
+            bumpSubjectMcqCount(t.subjectId, t.dailyMcqQuota);
+          }
           setProfile((p) => {
             const nextXp = p.xp + t.xpReward;
             const prevRank = p.rank;
@@ -541,7 +709,7 @@ function SisuLearnApp() {
     setProfile((prev) => {
       const nextMode = !prev.catchUpMode;
       const completedIds = new Set(dailyTargets.filter((d) => d.completed).map((d) => d.id));
-      const rebuilt = buildDailyTargets(nextMode).map((item) => ({
+      const rebuilt = buildDailyTargets(nextMode, subjectProgress).map((item) => ({
         ...item,
         completed: completedIds.has(item.id),
       }));
@@ -628,6 +796,8 @@ function SisuLearnApp() {
     clientX: number,
     clientY: number
   ) => {
+    recordSmartAnswer(q, isCorrect);
+    bumpSubjectMcqCount(q.subjectId, 1);
     if (isCorrect) {
       playCorrectSound();
       spawnXp(15, clientX, clientY);
@@ -641,6 +811,7 @@ function SisuLearnApp() {
     } else {
       playWrongSound();
       const id = `mk_${Date.now()}`;
+      const nextReviewMs = Date.now() + 24 * 60 * 60 * 1000;
       const newMistake: MistakeItem = {
         id,
         subjectId: q.subjectId,
@@ -648,14 +819,20 @@ function SisuLearnApp() {
         chosenAnswer: q.options[chosenIndex] || '',
         correctAnswer: q.options[q.correctIndex] || '',
         explanationSi: q.explanationSi,
+        questionImage: q.questionImage,
+        questionImageAltSi: q.questionImageAltSi,
+        explanationImage: q.explanationImage,
         reviewed: false,
+        intervalDays: 1,
+        streakCorrect: 0,
+        nextReviewAtMs: nextReviewMs,
         createdAtMs: Date.now(),
       };
       setMistakes((prev) => [newMistake, ...prev]);
 
       if (user) {
         try {
-          await setDoc(doc(db, 'users', user.uid, 'mistakeBank', id), {
+          const payload: Record<string, unknown> = {
             ownerUid: user.uid,
             subjectId: newMistake.subjectId,
             question: newMistake.question.slice(0, 500),
@@ -663,9 +840,22 @@ function SisuLearnApp() {
             correctAnswer: newMistake.correctAnswer.slice(0, 200),
             explanationSi: newMistake.explanationSi.slice(0, 800),
             reviewed: false,
+            intervalDays: 1,
+            streakCorrect: 0,
+            nextReviewAt: Timestamp.fromMillis(nextReviewMs),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          });
+          };
+          if (newMistake.questionImage?.startsWith('/images/')) {
+            payload.questionImage = newMistake.questionImage.slice(0, 200);
+          }
+          if (newMistake.questionImageAltSi) {
+            payload.questionImageAltSi = newMistake.questionImageAltSi.slice(0, 300);
+          }
+          if (newMistake.explanationImage?.startsWith('/images/')) {
+            payload.explanationImage = newMistake.explanationImage.slice(0, 200);
+          }
+          await setDoc(doc(db, 'users', user.uid, 'mistakeBank', id), payload);
         } catch {
           // Offline safe
         }
@@ -673,10 +863,14 @@ function SisuLearnApp() {
     }
   };
 
-  const handleFinishQuiz = (scorePct: number) => {
+  const handleFinishQuiz = (scorePct: number, mode: ExamModeType) => {
     if (scorePct >= 80) {
       playFanfareSound();
       fireConfetti();
+      if (mode === 'speed') {
+        setSpeedRoundPassed(true);
+        addToast('Badge unlocked: Speed Demon!', 'success');
+      }
     }
     setProfile((prev) => {
       const avg = prev.quizAvgScore > 0 ? Math.round((prev.quizAvgScore + scorePct) / 2) : scorePct;
@@ -687,15 +881,51 @@ function SisuLearnApp() {
     });
   };
 
-  const handleMarkMistakeReviewed = async (id: string) => {
+  const handleReviewMistake = async (id: string, remembered: boolean) => {
+    let nextInterval = 1;
+    let nextStreak = 0;
+    let mastered = false;
+    let nextReviewMs = Date.now() + 24 * 60 * 60 * 1000;
+
     setMistakes((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, reviewed: true } : m))
+      prev.map((m) => {
+        if (m.id !== id) return m;
+        if (remembered) {
+          nextStreak = m.streakCorrect + 1;
+          const idx = Math.min(SPACED_REPETITION_INTERVALS.length - 1, nextStreak);
+          nextInterval = SPACED_REPETITION_INTERVALS[idx];
+          mastered = nextStreak >= SPACED_REPETITION_INTERVALS.length;
+        } else {
+          nextStreak = 0;
+          nextInterval = 1;
+          mastered = false;
+        }
+        nextReviewMs = Date.now() + nextInterval * 24 * 60 * 60 * 1000;
+        return {
+          ...m,
+          streakCorrect: nextStreak,
+          intervalDays: nextInterval,
+          reviewed: mastered,
+          nextReviewAtMs: nextReviewMs,
+        };
+      })
     );
-    playCorrectSound();
+
+    if (remembered) {
+      playCorrectSound();
+      addToast(mastered ? 'Mastered!' : `Scheduled in ${nextInterval}d`, 'success');
+    } else {
+      playTapSound();
+      addToast('Repeat scheduled tomorrow (1d)', 'info');
+    }
+
     if (user) {
       try {
         await updateDoc(doc(db, 'users', user.uid, 'mistakeBank', id), {
-          reviewed: true,
+          reviewed: mastered,
+          intervalDays: nextInterval,
+          streakCorrect: nextStreak,
+          nextReviewAt: Timestamp.fromMillis(nextReviewMs),
           updatedAt: serverTimestamp(),
         });
       } catch {
@@ -703,6 +933,32 @@ function SisuLearnApp() {
       }
     }
   };
+
+  const handleClearOfflineCache = () => {
+    setProfile((prev) => ({ ...prev, offlineBooks: {} }));
+  };
+
+  const handleAwardXp = useCallback(
+    (amount: number, label: string, celebrate = false) => {
+      if (celebrate) {
+        playFanfareSound();
+        fireConfetti();
+      } else {
+        playCorrectSound();
+      }
+      spawnXp(amount, window.innerWidth / 2, window.innerHeight * 0.45);
+      addToast(`${label} (+${amount} XP)`, 'success');
+      setProfile((prev) => {
+        const nextXp = prev.xp + amount;
+        const nextRank = getRankFromXp(nextXp).rank;
+        const nextState = { ...prev, xp: nextXp, rank: nextRank };
+        syncProfileFields({ xp: nextXp, rank: nextRank });
+        syncDailyMetric(nextState);
+        return nextState;
+      });
+    },
+    [addToast, fireConfetti, spawnXp, syncDailyMetric, syncProfileFields]
+  );
 
   const requestParentAction = (
     title: string,
@@ -742,8 +998,10 @@ function SisuLearnApp() {
   };
 
   const handleResetProgress = async () => {
-    setDailyTargets(buildDailyTargets(false));
+    clearSmartReviewMap();
+    setDailyTargets(buildDailyTargets(false, {}));
     setMistakes([]);
+    setSubjectProgress({});
     setProfile((prev) => {
       const nextState: UserProgressState = {
         ...prev,
@@ -820,7 +1078,7 @@ function SisuLearnApp() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0F172A] dark:text-slate-100 flex">
+    <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 dark:bg-[#0F172A] dark:text-slate-100 flex pt-safe">
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl px-4 py-6 z-30">
         <div className="flex items-center gap-3 px-2">
@@ -905,16 +1163,16 @@ function SisuLearnApp() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-64 flex flex-col w-full max-w-full min-w-0">
         {/* Compact Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between bg-white/85 dark:bg-[#0F172A]/85 backdrop-blur-lg border-b border-slate-200/80 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <img src="/pwa-192x192.png" alt="SisuLearn 10" className="h-7 w-7 rounded-lg" />
-            <span className="font-display text-base font-bold whitespace-nowrap">
+        <header className="lg:hidden sticky top-0 z-30 h-14 px-3 sm:px-4 flex items-center justify-between bg-white/85 dark:bg-[#0F172A]/85 backdrop-blur-lg border-b border-slate-200/80 dark:border-slate-800 w-full max-w-full">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img src="/pwa-192x192.png" alt="SisuLearn 10" className="h-7 w-7 rounded-lg shrink-0" />
+            <span className="font-display text-base font-bold truncate">
               SisuLearn 10
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {!isOnline && (
               <WifiOff className="h-4 w-4 text-amber-500" aria-label="Offline Mode" />
             )}
@@ -937,7 +1195,7 @@ function SisuLearnApp() {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 lg:pb-12">
+        <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 lg:pb-12">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -945,13 +1203,17 @@ function SisuLearnApp() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full max-w-full min-w-0"
             >
               {activeTab === 'home' && (
                 <HomeDashboard
                   profile={profile}
                   dailyTargets={dailyTargets}
                   bookmarks={bookmarks}
+                  mistakes={mistakes}
+                  subjectProgress={subjectProgress}
                   onToggleTarget={handleToggleTarget}
+                  onAnswerQuestion={handleAnswerQuizQuestion}
                   onToggleCatchUp={handleToggleCatchUp}
                   onAddBookmark={(sid, topic) => handleAddBookmark(sid, topic)}
                   onRemoveBookmark={handleRemoveBookmark}
@@ -962,41 +1224,102 @@ function SisuLearnApp() {
 
               {activeTab === 'subjects' && (
                 <SubjectLibrary
+                  soundMuted={profile.soundMuted}
                   offlineBooks={profile.offlineBooks}
+                  subjectProgress={subjectProgress}
                   onToggleOfflineDownload={handleToggleOfflineBook}
+                  onToggleSyllabusUnit={handleToggleSyllabusUnit}
+                  onAnswerQuestion={handleAnswerQuizQuestion}
+                  onStopGlobalAudio={() => setActiveAudioTrack(null)}
                   onBookmarkPage={(sid, topic, file, page) =>
                     handleAddBookmark(sid, topic, undefined, file, page)
                   }
+                  onPlayTrack={(track) => {
+                    setActiveAudioTrack(track);
+                    addToast(`Playing: ${track.titleSi.slice(0, 26)}`, 'info');
+                  }}
+                  onOpenStudio={(target) => {
+                    if (target.tab === 'teacher') {
+                      if (
+                        target.section === 'labs' ||
+                        target.section === 'audio' ||
+                        target.section === 'notes' ||
+                        target.section === 'diagrams'
+                      ) {
+                        setTeacherSection(target.section);
+                      }
+                      if (target.lab) setTeacherLab(target.lab);
+                      setActiveTab('teacher');
+                    } else {
+                      if (
+                        target.section === 'arcade' ||
+                        target.section === 'exam' ||
+                        target.section === 'term'
+                      ) {
+                        setExamSubTab(target.section);
+                      }
+                      setExamSubjectId(target.subjectId || 'all');
+                      setActiveTab('exam');
+                    }
+                  }}
                 />
               )}
 
               {activeTab === 'teacher' && (
                 <TeacherAudioHub
                   soundMuted={profile.soundMuted}
+                  activeTrackId={activeAudioTrack?.id}
+                  initialSection={teacherSection}
+                  initialLab={teacherLab}
+                  onSelectTrack={(track) => {
+                    setActiveAudioTrack(track);
+                    addToast(`Playing: ${track.titleSi.slice(0, 26)}`, 'info');
+                  }}
+                  onStopGlobalAudio={() => setActiveAudioTrack(null)}
                   onBookmarkTopic={(sid, topic, note) =>
                     handleAddBookmark(sid, topic, note)
                   }
+                  onAskTeacher={(sid) => setTeacherPrompt(sid)}
+                  onAwardXp={handleAwardXp}
                 />
               )}
 
               {activeTab === 'exam' && (
-                <ExamMode
+                <ExamEngine
                   mistakes={mistakes}
+                  soundMuted={profile.soundMuted}
+                  initialSubTab={examSubTab}
+                  initialSubjectId={examSubjectId}
                   onAnswerQuestion={handleAnswerQuizQuestion}
                   onFinishQuiz={handleFinishQuiz}
-                  onMarkMistakeReviewed={handleMarkMistakeReviewed}
+                  onReviewMistake={handleReviewMistake}
+                  onAskTeacher={(sid) => setTeacherPrompt(sid)}
+                  onAwardXp={handleAwardXp}
                 />
               )}
 
               {activeTab === 'settings' && (
                 <ParentSettingsView
                   profile={profile}
+                  subjectProgress={subjectProgress}
+                  mistakes={mistakes}
+                  badges={computeBadges(
+                    profile,
+                    mistakes.filter((m) => m.streakCorrect > 0 || m.reviewed).length,
+                    speedRoundPassed
+                  )}
                   userEmail={user.email}
                   isOnline={isOnline}
+                  onStartFocusPractice={(sid) => {
+                    setExamSubjectId(sid);
+                    setExamSubTab('term');
+                    setActiveTab('exam');
+                  }}
                   onToggleTheme={toggleTheme}
                   onToggleMute={toggleMute}
                   onRequestParentAction={requestParentAction}
                   onUpdateParentSettings={handleUpdateParentSettings}
+                  onClearOfflineCache={handleClearOfflineCache}
                   onResetProgress={handleResetProgress}
                   onLogout={handleLogout}
                   onToast={addToast}
@@ -1007,36 +1330,51 @@ function SisuLearnApp() {
         </main>
       </div>
 
-      {/* Mobile Fixed Bottom Navigation Bar (compact height <= 15% cap) */}
+      {/* Mobile Fixed Bottom Navigation Bar with active spring pill */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 pb-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 pb-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center px-1"
         aria-label="Mobile Navigation"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (
-            <button
+            <motion.button
               key={item.id}
               type="button"
+              whileTap={{ scale: 0.9 }}
               onClick={() => {
                 playTapSound();
                 setActiveTab(item.id);
               }}
-              className={`flex flex-col items-center justify-center h-full transition-colors cursor-pointer ${
+              className={`relative flex flex-col items-center justify-center h-full min-h-[44px] transition-colors cursor-pointer ${
                 active
                   ? 'text-sky-600 dark:text-sky-400'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Icon className="h-5 w-5" />
-              <span className="text-[10px] font-medium mt-0.5 whitespace-nowrap">
+              {active && (
+                <motion.span
+                  layoutId="activeNavPill"
+                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                  className="absolute inset-x-1.5 top-1.5 bottom-1.5 rounded-2xl bg-sky-500/12 dark:bg-sky-500/18 -z-10"
+                />
+              )}
+              <Icon className="h-5 w-5 shrink-0" />
+              <span className="text-[10px] font-semibold mt-0.5 leading-tight truncate max-w-full px-0.5">
                 {item.shortLabel}
               </span>
-            </button>
+            </motion.button>
           );
         })}
       </nav>
+
+      {/* Sticky Audio Mini-Player (Media Session API) */}
+      <AudioMiniPlayer
+        track={activeAudioTrack}
+        soundMuted={profile.soundMuted}
+        onClose={() => setActiveAudioTrack(null)}
+      />
 
       {/* Floating Realistic Human Sinhala Teacher Widget */}
       <FloatingTeacherWidget

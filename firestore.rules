@@ -52,6 +52,15 @@ service cloud.firestore {
       return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
     }
 
+    function isValidOptionalImagePath(data, key) {
+      return !(key in data) || (
+        data[key] is string &&
+        data[key].size() >= 1 &&
+        data[key].size() <= 200 &&
+        data[key].matches('^/images/[a-zA-Z0-9_/\\-.]+$')
+      );
+    }
+
     // Validation Blueprint: UserProfile
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['ownerUid', 'displayName', 'xp', 'streak', 'rank', 'theme', 'soundMuted', 'createdAt', 'updatedAt'])
@@ -107,17 +116,28 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
-    // Validation Blueprint: MistakeItem
+    // Validation Blueprint: MistakeItem (with Spaced Repetition)
     function isValidMistake(data, userId) {
       return data.keys().hasAll(['ownerUid', 'subjectId', 'question', 'correctAnswer', 'reviewed', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'subjectId', 'question', 'chosenAnswer', 'correctAnswer', 'explanationSi', 'reviewed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerUid', 'subjectId', 'question', 'chosenAnswer', 'correctAnswer',
+          'explanationSi', 'questionImage', 'questionImageAltSi', 'explanationImage',
+          'reviewed', 'intervalDays', 'nextReviewAt', 'streakCorrect',
+          'createdAt', 'updatedAt'
+        ])
         && data.ownerUid is string && data.ownerUid == userId
         && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 48
         && data.question is string && data.question.size() >= 1 && data.question.size() <= 500
         && isValidOptionalString(data, 'chosenAnswer', 200)
         && data.correctAnswer is string && data.correctAnswer.size() >= 1 && data.correctAnswer.size() <= 200
         && isValidOptionalString(data, 'explanationSi', 800)
+        && isValidOptionalImagePath(data, 'questionImage')
+        && isValidOptionalString(data, 'questionImageAltSi', 300)
+        && isValidOptionalImagePath(data, 'explanationImage')
         && data.reviewed is bool
+        && isValidOptionalNumber(data, 'intervalDays', 1, 365)
+        && (!('nextReviewAt' in data) || data.nextReviewAt is timestamp)
+        && isValidOptionalNumber(data, 'streakCorrect', 0, 100)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -145,6 +165,17 @@ service cloud.firestore {
         && data.quizScore is number && data.quizScore >= 0 && data.quizScore <= 100
         && data.streak is number && data.streak >= 0 && data.streak <= 3650
         && data.weakestSubject is string && data.weakestSubject.size() >= 1 && data.weakestSubject.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SubjectProgress
+    function isValidSubjectProgress(data, userId, subjectId) {
+      return data.keys().hasAll(['ownerUid', 'subjectId', 'completedUnitIds', 'mcqsDone', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'subjectId', 'completedUnitIds', 'mcqsDone', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == userId
+        && data.subjectId is string && data.subjectId == subjectId && data.subjectId.matches('^[a-z0-9_\\-]+$')
+        && data.completedUnitIds is list && data.completedUnitIds.size() <= 40
+        && data.mcqsDone is number && data.mcqsDone >= 0 && data.mcqsDone <= 1000
         && data.updatedAt is timestamp;
     }
 
@@ -231,7 +262,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (
             isAdmin() ||
-            incoming().diff(existing()).affectedKeys().hasOnly(['reviewed', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['reviewed', 'intervalDays', 'nextReviewAt', 'streakCorrect', 'updatedAt'])
           );
         allow delete: if isValidId(userId) && isValidId(mistakeId) && isOwnerOrAdmin(userId);
       }
@@ -274,6 +305,27 @@ service cloud.firestore {
             incoming().diff(existing()).affectedKeys().hasOnly(['studyMinutes', 'lessonsCompleted', 'quizScore', 'streak', 'weakestSubject', 'updatedAt'])
           );
         allow delete: if isValidId(userId) && isValidId(dateId) && isAdmin();
+      }
+
+      // /users/{userId}/subjectProgress/{subjectId}
+      match /subjectProgress/{subjectId} {
+        allow get: if isValidId(userId) && isValidId(subjectId) && isOwnerOrAdmin(userId);
+        allow list: if isOwnerOrAdmin(userId) && resource.data.ownerUid == userId;
+        allow create: if isValidId(userId) && isValidId(subjectId)
+          && isOwnerOrAdmin(userId)
+          && isValidSubjectProgress(incoming(), userId, subjectId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(subjectId)
+          && isOwnerOrAdmin(userId)
+          && isValidSubjectProgress(incoming(), userId, subjectId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().subjectId == existing().subjectId
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['completedUnitIds', 'mcqsDone', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(subjectId) && isOwnerOrAdmin(userId);
       }
     }
   }

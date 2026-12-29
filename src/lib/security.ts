@@ -22,5 +22,5 @@ export async function hashParentPin(pin: string): Promise<string> {
   return `fnv1a_${(h >>> 0).toString(16).padStart(8, '0')}`;
 }
 
-export const DEFAULT_PARENT_PIN = '1234';
+export const DEFAULT_PARENT_PIN = '881125';
 export const DEFAULT_WHATSAPP_PHONE = '+94712500564';

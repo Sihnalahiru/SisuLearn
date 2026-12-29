@@ -67,7 +67,13 @@
         "chosenAnswer": { "type": "string", "maxLength": 200 },
         "correctAnswer": { "type": "string", "maxLength": 200 },
         "explanationSi": { "type": "string", "maxLength": 800 },
+        "questionImage": { "type": "string", "maxLength": 200, "pattern": "^/images/[a-zA-Z0-9_/\\-.]+$" },
+        "questionImageAltSi": { "type": "string", "maxLength": 300 },
+        "explanationImage": { "type": "string", "maxLength": 200, "pattern": "^/images/[a-zA-Z0-9_/\\-.]+$" },
         "reviewed": { "type": "boolean" },
+        "intervalDays": { "type": "number" },
+        "nextReviewAt": { "type": "string", "format": "date-time" },
+        "streakCorrect": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -102,6 +108,19 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerUid", "date", "studyMinutes", "lessonsCompleted", "quizScore", "streak", "weakestSubject", "updatedAt"]
+    },
+    "SubjectProgress": {
+      "title": "SubjectProgress",
+      "description": "Offline-first syllabus unit and MCQ completion progress per Grade 10 subject.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 48, "pattern": "^[a-z0-9_\\-]+$" },
+        "completedUnitIds": { "type": "array", "maxItems": 40 },
+        "mcqsDone": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "completedUnitIds", "mcqsDone", "updatedAt"]
     }
   },
   "firestore": {
@@ -128,6 +147,10 @@
     "/users/{userId}/dailyMetrics/{dateId}": {
       "schema": { "$ref": "DailyMetric" },
       "description": "Daily summary metrics for parent dashboard and WhatsApp reporting."
+    },
+    "/users/{userId}/subjectProgress/{subjectId}": {
+      "schema": { "$ref": "SubjectProgress" },
+      "description": "Per-subject syllabus unit completion and MCQ progress synced offline-first."
     }
   }
 }

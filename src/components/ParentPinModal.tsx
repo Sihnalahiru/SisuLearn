@@ -58,8 +58,8 @@ export function ParentPinModal({
     const next = pin + digit;
     setPin(next);
     setError('');
-    if (next.length === 4 && expectedPinHash.length > 0) {
-      // Auto-check at 4 digits for effortless parent UX
+    if (next.length >= 4 && next.length <= 6 && expectedPinHash.length > 0) {
+      // Auto-check matching 4–6 digit PIN for effortless parent unlock
       hashParentPin(next).then((hashed) => {
         if (hashed === expectedPinHash) {
           onSuccess();
@@ -188,7 +188,7 @@ export function ParentPinModal({
             </div>
 
             <p className="mt-4 text-center text-[11px] text-slate-500 dark:text-slate-400">
-              Default setup PIN: <span className="font-mono tabular-nums">1234</span> (changeable in Parent Settings)
+              දෙමාපියන්ගේ රහස්‍ය PIN අංකය ඇතුළත් කරන්න.
             </p>
           </motion.div>
         </motion.div>

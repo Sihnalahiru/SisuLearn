@@ -145,41 +145,45 @@ export function FloatingTeacherWidget({
 
   return (
     <>
-      {/* Floating compact Ask Teacher trigger (above bottom nav on mobile) */}
+      {/* Draggable Floating compact Ask Teacher trigger */}
       <AnimatePresence>
         {!open && (
           <motion.button
             type="button"
+            drag
+            dragMomentum={false}
+            dragConstraints={{ top: -320, left: -240, right: 0, bottom: 0 }}
             initial={{ opacity: 0, scale: 0.85, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.85, y: 16 }}
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.95 }}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.94 }}
             onClick={() => setOpen(true)}
-            className="fixed right-4 bottom-20 lg:bottom-6 z-40 flex items-center gap-2.5 rounded-full bg-slate-900 dark:bg-sky-500 text-white shadow-xl shadow-sky-500/20 pr-4 pl-1.5 py-1.5 border border-white/15 cursor-pointer"
+            className="fixed right-3 bottom-20 lg:bottom-6 z-40 min-h-[48px] flex items-center gap-2 rounded-full bg-slate-900 dark:bg-sky-500 text-white shadow-xl shadow-sky-500/25 pr-3.5 pl-1.5 py-1.5 border border-white/15 cursor-pointer"
           >
             <img
               src={TEACHER_PORTRAIT_URL}
               alt="Ask Teacher"
               referrerPolicy="no-referrer"
-              className="h-9 w-9 rounded-full object-cover object-top border border-white/30"
+              className="h-9 w-9 rounded-full object-cover object-top border border-white/30 pointer-events-none"
             />
-            <span className="text-xs font-semibold whitespace-nowrap">Ask Teacher</span>
+            <span className="text-xs font-semibold whitespace-nowrap">Ask</span>
             <MessageCircle className="h-3.5 w-3.5 opacity-85" />
           </motion.button>
         )}
       </AnimatePresence>
 
-      {/* Expandable Floating Human Teacher Slot */}
+      {/* Expandable Bottom-Sheet Teacher Drawer (mobile) / Floating Card (desktop) */}
       <AnimatePresence>
         {open && (
           <motion.aside
-            initial={{ opacity: 0, y: 28, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.94 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-            className="fixed right-3 left-3 sm:left-auto sm:right-6 bottom-20 lg:bottom-6 z-40 sm:w-[360px] rounded-3xl glass-panel shadow-2xl overflow-hidden"
+            initial={{ opacity: 0, y: '100%' }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: '100%' }}
+            transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            className="fixed inset-x-0 bottom-0 sm:inset-x-auto sm:right-6 sm:bottom-6 z-50 sm:w-[370px] rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/70 shadow-2xl overflow-hidden pb-safe"
           >
+            <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto my-2.5 sm:hidden" />
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 dark:border-slate-700/60">
               <div className="min-w-0">
