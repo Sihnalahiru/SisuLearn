@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student learning profile, XP, streak, rank, preferences, and O/L countdown.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "xp": { "type": "number" },
+        "streak": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "rank": { "type": "string", "enum": ["Beginner", "Scholar", "O/L Champion"] },
+        "examDate": { "type": "string", "maxLength": 32 },
+        "lastLoginDate": { "type": "string", "maxLength": 16 },
+        "lastDailyRewardDate": { "type": "string", "maxLength": 16 },
+        "studyMinutesToday": { "type": "number" },
+        "completedLessonsCount": { "type": "number" },
+        "quizAvgScore": { "type": "number" },
+        "weakestSubject": { "type": "string", "maxLength": 80 },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "soundMuted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "displayName", "xp", "streak", "rank", "theme", "soundMuted", "createdAt", "updatedAt"]
+    },
+    "DailyTarget": {
+      "title": "DailyTarget",
+      "description": "Bite-sized daily study target item for a specific Grade 10 subject.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 16 },
+        "subjectId": { "type": "string", "maxLength": 48, "pattern": "^[a-z0-9_\\-]+$" },
+        "lessonTitle": { "type": "string", "maxLength": 160 },
+        "kind": { "type": "string", "enum": ["lesson", "quiz", "vocab"] },
+        "completed": { "type": "boolean" },
+        "xpAwarded": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "date", "subjectId", "lessonTitle", "kind", "completed", "xpAwarded", "updatedAt"]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "Ask Later topic or textbook page saved by the student.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 48 },
+        "topic": { "type": "string", "maxLength": 180 },
+        "note": { "type": "string", "maxLength": 500 },
+        "pdfFile": { "type": "string", "maxLength": 140 },
+        "page": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "topic", "createdAt"]
+    },
+    "MistakeItem": {
+      "title": "MistakeItem",
+      "description": "Mistake Bank quiz item synced for spaced repetition offline and online.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 48 },
+        "question": { "type": "string", "maxLength": 500 },
+        "chosenAnswer": { "type": "string", "maxLength": 200 },
+        "correctAnswer": { "type": "string", "maxLength": 200 },
+        "explanationSi": { "type": "string", "maxLength": 800 },
+        "reviewed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "question", "correctAnswer", "reviewed", "createdAt", "updatedAt"]
+    },
+    "ParentSecurity": {
+      "title": "ParentSecurity",
+      "description": "Parent-only PIN hash and WhatsApp daily report contact settings (PII isolated).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "parentPinHash": { "type": "string", "maxLength": 128 },
+        "whatsappPhone": { "type": "string", "maxLength": 24 },
+        "dailyReportTime": { "type": "string", "maxLength": 16 },
+        "reportEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "parentPinHash", "whatsappPhone", "dailyReportTime", "reportEnabled", "updatedAt"]
+    },
+    "DailyMetric": {
+      "title": "DailyMetric",
+      "description": "Aggregated daily progress document read by the automated WhatsApp report script.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 16 },
+        "studyMinutes": { "type": "number" },
+        "lessonsCompleted": { "type": "number" },
+        "quizScore": { "type": "number" },
+        "streak": { "type": "number" },
+        "weakestSubject": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "date", "studyMinutes", "lessonsCompleted", "quizScore", "streak", "weakestSubject", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Student profile and progress snapshot owned by the authenticated user."
+    },
+    "/users/{userId}/dailyTargets/{targetId}": {
+      "schema": { "$ref": "DailyTarget" },
+      "description": "Daily bite-sized study target records across all 11 subjects."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "BookmarkItem" },
+      "description": "Saved Ask Later study bookmarks."
+    },
+    "/users/{userId}/mistakeBank/{mistakeId}": {
+      "schema": { "$ref": "MistakeItem" },
+      "description": "Quiz mistake bank entries for review."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "ParentSecurity" },
+      "description": "PII-isolated parent PIN hash and WhatsApp report settings."
+    },
+    "/users/{userId}/dailyMetrics/{dateId}": {
+      "schema": { "$ref": "DailyMetric" },
+      "description": "Daily summary metrics for parent dashboard and WhatsApp reporting."
+    }
+  }
+}

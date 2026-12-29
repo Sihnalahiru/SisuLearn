@@ -1,0 +1,280 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened helper primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Strictly whitelisted admin accounts (email_verified REQUIRED to prevent spoofing)
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'madusankal@cclk.lk' ||
+        request.auth.token.email == 'madusanka.lahiru@gmail.com'
+      );
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isOwnerOrAdmin(userId) {
+      return isOwner(userId) || isAdmin();
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'displayName', 'xp', 'streak', 'rank', 'theme', 'soundMuted', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerUid', 'displayName', 'xp', 'streak', 'longestStreak', 'rank',
+          'examDate', 'lastLoginDate', 'lastDailyRewardDate', 'studyMinutesToday',
+          'completedLessonsCount', 'quizAvgScore', 'weakestSubject', 'theme',
+          'soundMuted', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.xp is number && data.xp >= 0 && data.xp <= 1000000
+        && data.streak is number && data.streak >= 0 && data.streak <= 3650
+        && isValidOptionalNumber(data, 'longestStreak', 0, 3650)
+        && data.rank is string && data.rank in ['Beginner', 'Scholar', 'O/L Champion']
+        && isValidOptionalString(data, 'examDate', 32)
+        && isValidOptionalString(data, 'lastLoginDate', 16)
+        && isValidOptionalString(data, 'lastDailyRewardDate', 16)
+        && isValidOptionalNumber(data, 'studyMinutesToday', 0, 1440)
+        && isValidOptionalNumber(data, 'completedLessonsCount', 0, 10000)
+        && isValidOptionalNumber(data, 'quizAvgScore', 0, 100)
+        && isValidOptionalString(data, 'weakestSubject', 80)
+        && data.theme is string && data.theme in ['dark', 'light']
+        && data.soundMuted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DailyTarget
+    function isValidDailyTarget(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'date', 'subjectId', 'lessonTitle', 'kind', 'completed', 'xpAwarded', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'date', 'subjectId', 'lessonTitle', 'kind', 'completed', 'xpAwarded', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == userId
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 16
+        && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 48 && data.subjectId.matches('^[a-z0-9_\\-]+$')
+        && data.lessonTitle is string && data.lessonTitle.size() >= 1 && data.lessonTitle.size() <= 160
+        && data.kind is string && data.kind in ['lesson', 'quiz', 'vocab']
+        && data.completed is bool
+        && data.xpAwarded is number && data.xpAwarded >= 0 && data.xpAwarded <= 500
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: BookmarkItem
+    function isValidBookmark(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'subjectId', 'topic', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'subjectId', 'topic', 'note', 'pdfFile', 'page', 'createdAt'])
+        && data.ownerUid is string && data.ownerUid == userId
+        && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 48
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 180
+        && isValidOptionalString(data, 'note', 500)
+        && isValidOptionalString(data, 'pdfFile', 140)
+        && isValidOptionalNumber(data, 'page', 1, 2000)
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: MistakeItem
+    function isValidMistake(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'subjectId', 'question', 'correctAnswer', 'reviewed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'subjectId', 'question', 'chosenAnswer', 'correctAnswer', 'explanationSi', 'reviewed', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == userId
+        && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 48
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 500
+        && isValidOptionalString(data, 'chosenAnswer', 200)
+        && data.correctAnswer is string && data.correctAnswer.size() >= 1 && data.correctAnswer.size() <= 200
+        && isValidOptionalString(data, 'explanationSi', 800)
+        && data.reviewed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ParentSecurity (PII Isolated)
+    function isValidParentSecurity(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'parentPinHash', 'whatsappPhone', 'dailyReportTime', 'reportEnabled', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'parentPinHash', 'whatsappPhone', 'dailyReportTime', 'reportEnabled', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == userId
+        && data.parentPinHash is string && data.parentPinHash.size() >= 8 && data.parentPinHash.size() <= 128
+        && data.whatsappPhone is string && data.whatsappPhone.size() >= 7 && data.whatsappPhone.size() <= 24
+        && data.dailyReportTime is string && data.dailyReportTime.size() >= 4 && data.dailyReportTime.size() <= 16
+        && data.reportEnabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DailyMetric
+    function isValidDailyMetric(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'date', 'studyMinutes', 'lessonsCompleted', 'quizScore', 'streak', 'weakestSubject', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'date', 'studyMinutes', 'lessonsCompleted', 'quizScore', 'streak', 'weakestSubject', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == userId
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 16
+        && data.studyMinutes is number && data.studyMinutes >= 0 && data.studyMinutes <= 1440
+        && data.lessonsCompleted is number && data.lessonsCompleted >= 0 && data.lessonsCompleted <= 200
+        && data.quizScore is number && data.quizScore >= 0 && data.quizScore <= 100
+        && data.streak is number && data.streak >= 0 && data.streak <= 3650
+        && data.weakestSubject is string && data.weakestSubject.size() >= 1 && data.weakestSubject.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    // /users/{userId}
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerOrAdmin(userId);
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwnerOrAdmin(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwnerOrAdmin(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'xp', 'streak', 'longestStreak', 'rank',
+            'examDate', 'lastLoginDate', 'lastDailyRewardDate', 'studyMinutesToday',
+            'completedLessonsCount', 'quizAvgScore', 'weakestSubject', 'theme',
+            'soundMuted', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // /users/{userId}/dailyTargets/{targetId}
+      match /dailyTargets/{targetId} {
+        allow get: if isValidId(userId) && isValidId(targetId) && isOwnerOrAdmin(userId);
+        allow list: if isOwnerOrAdmin(userId) && resource.data.ownerUid == userId;
+        allow create: if isValidId(userId) && isValidId(targetId)
+          && isOwnerOrAdmin(userId)
+          && isValidDailyTarget(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(targetId)
+          && isOwnerOrAdmin(userId)
+          && isValidDailyTarget(incoming(), userId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'xpAwarded', 'lessonTitle', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(targetId) && isOwnerOrAdmin(userId);
+      }
+
+      // /users/{userId}/bookmarks/{bookmarkId}
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && isOwnerOrAdmin(userId);
+        allow list: if isOwnerOrAdmin(userId) && resource.data.ownerUid == userId;
+        allow create: if isValidId(userId) && isValidId(bookmarkId)
+          && isOwnerOrAdmin(userId)
+          && isValidBookmark(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(bookmarkId)
+          && isOwnerOrAdmin(userId)
+          && isValidBookmark(incoming(), userId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'note', 'pdfFile', 'page'])
+          );
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && isOwnerOrAdmin(userId);
+      }
+
+      // /users/{userId}/mistakeBank/{mistakeId}
+      match /mistakeBank/{mistakeId} {
+        allow get: if isValidId(userId) && isValidId(mistakeId) && isOwnerOrAdmin(userId);
+        allow list: if isOwnerOrAdmin(userId) && resource.data.ownerUid == userId;
+        allow create: if isValidId(userId) && isValidId(mistakeId)
+          && isOwnerOrAdmin(userId)
+          && isValidMistake(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(mistakeId)
+          && isOwnerOrAdmin(userId)
+          && isValidMistake(incoming(), userId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['reviewed', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(mistakeId) && isOwnerOrAdmin(userId);
+      }
+
+      // /users/{userId}/private/{docId} (PII Isolated Parent Security)
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwnerOrAdmin(userId);
+        allow list: if isAdmin();
+        allow create: if isValidId(userId) && isValidId(docId)
+          && isOwnerOrAdmin(userId)
+          && isValidParentSecurity(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId)
+          && isOwnerOrAdmin(userId)
+          && isValidParentSecurity(incoming(), userId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['parentPinHash', 'whatsappPhone', 'dailyReportTime', 'reportEnabled', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+
+      // /users/{userId}/dailyMetrics/{dateId}
+      match /dailyMetrics/{dateId} {
+        allow get: if isValidId(userId) && isValidId(dateId) && isOwnerOrAdmin(userId);
+        allow list: if isOwnerOrAdmin(userId) && resource.data.ownerUid == userId;
+        allow create: if isValidId(userId) && isValidId(dateId)
+          && isOwnerOrAdmin(userId)
+          && isValidDailyMetric(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(dateId)
+          && isOwnerOrAdmin(userId)
+          && isValidDailyMetric(incoming(), userId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['studyMinutes', 'lessonsCompleted', 'quizScore', 'streak', 'weakestSubject', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(dateId) && isAdmin();
+      }
+    }
+  }
+}

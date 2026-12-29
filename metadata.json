@@ -1,0 +1,6 @@
+{
+  "name": "SisuLearn 10",
+  "description": "Offline-first Sri Lankan Grade 10 (O/L) study companion with 12-month planner, textbook catalog, AI Sinhala teacher slot, and parent security.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SisuLearn 10">
+  <rect width="512" height="512" rx="108" fill="#0F172A" />
+  <g transform="translate(256 268)">
+    <path d="M-164 42 L-8 106 L-8 14 L-126 -30 Z" fill="#0EA5E9" />
+    <path d="M164 42 L8 106 L8 14 L126 -30 Z" fill="#38BDF8" />
+    <path d="M0 -88 C-34 -34 -38 14 0 54 C38 14 34 -34 0 -88 Z" fill="#FBBF24" />
+    <path d="M-46 -62 C-74 -16 -72 20 -26 42 C-24 6 -28 -28 -46 -62 Z" fill="#0284C7" />
+    <path d="M46 -62 C74 -16 72 20 26 42 C24 6 28 -28 46 -62 Z" fill="#38BDF8" />
+    <path d="M-92 -28 C-110 8 -96 34 -56 38 C-60 12 -74 -10 -92 -28 Z" fill="#F59E0B" />
+    <path d="M92 -28 C110 8 96 34 56 38 C60 12 74 -10 92 -28 Z" fill="#FBBF24" />
+    <path d="M0 -174 L12 -134 L52 -122 L12 -110 L0 -70 L-12 -110 L-52 -122 L-12 -134 Z" fill="#FBBF24" />
+  </g>
+</svg>
