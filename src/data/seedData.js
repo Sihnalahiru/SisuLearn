@@ -373,8 +373,8 @@ export const ALL_SUBJECT_SEEDS = [
   },
   {
     id: 'economics',
-    nameSi: 'ආර්ථික විද්‍යාව',
-    nameEn: 'Economics',
+    nameSi: 'ව්‍යාපාර හා ගිණුම්කරණ අධ්‍යයනය',
+    nameEn: 'Business & Accounting',
     languageMode: 'sinhala',
     unitTitle: 'ඉල්ලුම හා සැපයුම',
     noteSummary: 'මිල ↑ → ඉල්ලුම ↓ (ප්‍රතිලෝම). මිල ↑ → සැපයුම ↑ (අනුලෝම).',
